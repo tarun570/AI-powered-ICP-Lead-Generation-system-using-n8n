@@ -1,0 +1,1078 @@
+{
+  "name": "ICP Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "icp",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -512,
+        -48
+      ],
+      "id": "8560c935-8fb6-430a-8b47-0733491777d5",
+      "name": "Webhook",
+      "webhookId": "d70a8ab4-c9f7-4e38-be03-d717de1b1796"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.body.response_url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"response_type\": \"ephemeral\",\n  \"blocks\": [\n    {\n      \"type\": \"section\",\n      \"text\": {\n        \"type\": \"mrkdwn\",\n        \"text\": \"*Hey {{$json.body.user_name}}!* 👋\\n\\nAre you ready to fill out your *ICP Profile* details?\\nI will ask you *7 quick questions* one by one.\"\n      }\n    },\n    {\n      \"type\": \"actions\",\n      \"elements\": [\n        {\n          \"type\": \"button\",\n          \"text\": {\n            \"type\": \"plain_text\",\n            \"text\": \"Yes, I'm ready!\"\n          },\n          \"style\": \"primary\",\n          \"value\": \"yes_icp\",\n          \"action_id\": \"yes_icp\"\n        },\n        {\n          \"type\": \"button\",\n          \"text\": {\n            \"type\": \"plain_text\",\n            \"text\": \"No, skip\"\n          },\n          \"style\": \"danger\",\n          \"value\": \"no_icp\",\n          \"action_id\": \"no_icp\"\n        }\n      ]\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -288,
+        -48
+      ],
+      "id": "39f3e7cd-cf92-492c-b695-5c9d2470aa4d",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "slack-interaction",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -512,
+        176
+      ],
+      "id": "b8687ee1-9df7-4ed6-be35-5bb8f5afa2ae",
+      "name": "Webhook1",
+      "webhookId": "a67a4b91-bdc9-4441-baa2-eb13e20134c1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"status\": \"ok\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -288,
+        176
+      ],
+      "id": "721494cb-4a72-43c2-ac1a-8b6cb0a61e13",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "934d108f-315c-4b61-8f8a-f0d15a881dce",
+              "name": "parsed",
+              "value": "={{ JSON.parse($json[\"body\"][\"payload\"]) }}",
+              "type": "object"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -64,
+        176
+      ],
+      "id": "a4a9d315-66ce-4411-9432-c5e0532ffd26",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    user: $json.parsed.user.id,\n    value: $json.parsed.actions[0].value\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        176
+      ],
+      "id": "e113a81d-4224-45f2-bb48-8d99e8f21fec",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a41dfac9-8eee-4fcb-9ade-98dd615645f4",
+              "leftValue": "={{$json[\"value\"]}}",
+              "rightValue": "yes_icp",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        384,
+        176
+      ],
+      "id": "e2f4a4e5-200b-45ae-b50e-f21284846493",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/chat.postMessage",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer xoxb-9488816529075-10835047283025-uMOQYAtv5Jy6rEBeOMEDEYsz"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"channel\": \"U0A1KA1P4LC\",\n  \"text\": \"What is your industry?\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        608,
+        176
+      ],
+      "id": "4786e2be-1c8b-478f-9807-f04035e98bcd",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "icp-answer",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -512,
+        496
+      ],
+      "id": "a3f19e2d-aa22-4f00-8796-24c9c111b9d1",
+      "name": "Webhook2",
+      "webhookId": "d46518c8-ff11-4dad-904f-c76e00b0db65"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1M7HzLA6ICHHDhu6Tv-N8pfvtPfugLgrAdBpnRGQaYhE",
+          "mode": "list",
+          "cachedResultName": " icp_information",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M7HzLA6ICHHDhu6Tv-N8pfvtPfugLgrAdBpnRGQaYhE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M7HzLA6ICHHDhu6Tv-N8pfvtPfugLgrAdBpnRGQaYhE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "answer": "={{$json.answer}}",
+            "Step": "={{$json.step}}",
+            "Questions": "={{$json.question}}",
+            "user_id": "={{$json.user_id}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Step",
+              "displayName": "Step",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Questions",
+              "displayName": "Questions",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "answer",
+              "displayName": "answer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        384,
+        592
+      ],
+      "id": "705452a9-fb79-4a8c-a0b8-97ec4b412bfa",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TVV4oUdOCqsIxk6O",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1094829e-459e-4da7-b8e1-3e2191d18fe1",
+              "leftValue": "={{ $json.body.type }}",
+              "rightValue": "url_verification",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "10781985-fed3-4cff-bc3d-7a050c53b665",
+              "leftValue": "={{ $json.body.event.bot_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -288,
+        496
+      ],
+      "id": "ef0fac80-afde-418e-b424-dbe9ef676979",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"challenge\": \"{{$json[\"body\"][\"challenge\"]}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -64,
+        400
+      ],
+      "id": "d0cc5d71-0773-4082-804d-33a034334dba",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const questions = [\n  \"What is your industry?\",\n  \"What is your company size?\",\n  \"Which geography do you target?\",\n  \"Who are your target roles?\",\n  \"What services do you offer?\",\n  \"What is your value proposition?\",\n  \"What is your website URL?\"\n];\n\n// Get user + answer\nconst user_id = $node[\"Webhook2\"].json.body.event.user;\nconst answer = $node[\"Webhook2\"].json.body.event.text;\n\n// Filter only this user's rows\nconst userRows = items.filter(item => item.json.user_id === user_id);\n\n// 🔥 FIX: get MAX step\nlet lastStep = 0;\n\nif (userRows.length > 0) {\n  const steps = userRows.map(i => Number(i.json.Step || 0));\n  lastStep = Math.max(...steps);\n}\n\n// Next step\nconst step = lastStep + 1;\n\n// Questions\nconst currentQuestion = questions[step - 1] || null;\nconst nextQuestion = questions[step] || null;\n\nreturn [{\n  json: {\n    user_id,\n    answer,\n    step,\n    question: currentQuestion,\n    nextQuestion\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        592
+      ],
+      "id": "95e8a11c-8181-4f41-8a57-18b142647fb4",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/chat.postMessage",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer xoxb-9488816529075-10835047283025-uMOQYAtv5Jy6rEBeOMEDEYsz"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"channel\": \"{{$node['HTTP Request4'].json.channel.id}}\",\n  \"text\": \"{{$node['Code in JavaScript1'].json.nextQuestion}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        832,
+        592
+      ],
+      "id": "b2f4aa51-ddd1-449f-aa18-91ba537f2995",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "72fb233d-7f53-4617-9732-0674e7170fef",
+              "leftValue": "={{$json.nextQuestion}}{{$json.nextQuestion}} ",
+              "rightValue": "empty",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1056,
+        592
+      ],
+      "id": "9ad9e733-6f45-4985-88ec-7aa110c879ff",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/chat.postMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"channel\": \"{{$node['HTTP Request4'].json.channel.id}}\",\n  \"text\": \"✅ All questions completed. Thank you!\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1280,
+        592
+      ],
+      "id": "b8ba867c-64db-4c52-9f6b-c9ccf3cb6343",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1M7HzLA6ICHHDhu6Tv-N8pfvtPfugLgrAdBpnRGQaYhE",
+          "mode": "list",
+          "cachedResultName": " icp_information",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M7HzLA6ICHHDhu6Tv-N8pfvtPfugLgrAdBpnRGQaYhE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M7HzLA6ICHHDhu6Tv-N8pfvtPfugLgrAdBpnRGQaYhE/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "user_id",
+              "lookupValue": "={{$json.body.event.user}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -64,
+        592
+      ],
+      "id": "e4b6f711-e00c-4074-9969-820de608da17",
+      "name": "Get row(s) in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TVV4oUdOCqsIxk6O",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://slack.com/api/conversations.open",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer xoxb-9488816529075-10835047283025-uMOQYAtv5Jy6rEBeOMEDEYsz"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"users\": \"{{$json.user_id}}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        608,
+        592
+      ],
+      "id": "69e6c406-bb4a-48a2-9b38-60615b94ebf2",
+      "name": "HTTP Request4"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "You are a B2B sales strategy expert. Analyze the ICP and website content provided. Respond ONLY in valid JSON with no markdown, no code fences, no explanation, no extra text. Output must start with { and end with }",
+              "role": "system"
+            },
+            {
+              "content": "=Analyze this ICP and generate a LinkedIn search strategy.\n\nICP:\n- Industry:  {{ $json.icp_industry }}\n- Company Size: {{ $json.icp_company_size }}\n- Geography: {{ $json.icp_geography }}\n- Target Roles:{{ $json.icp_target_roles }}\nBusiness Info:\n- Services: {{ $json.services }}\n- Value Proposition:{{ $json.value_proposition }}\n\nWebsite Content (first 3000 chars):\n{{ $json.data.substring(0, 3000) }}\n\nReturn ONLY this JSON structure, nothing else:\n{\n  \"target_industries\": [\"industry1\", \"industry2\"],\n  \"target_roles\": [\"role1\", \"role2\", \"role3\"],\n  \"key_pain_points\": [\"pain1\", \"pain2\", \"pain3\"],\n  \"buying_triggers\": [\"trigger1\", \"trigger2\"],\n  \"messaging_angles\": [\"angle1\", \"angle2\"],\n  \"linkedin_search_queries\": [\"query1\", \"query2\", \"query3\"]\n}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "36c2d86f-caef-46d0-ab24-021373f9f2a1",
+      "name": "3. ICP Analysis (LLM)1",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1,
+      "position": [
+        128,
+        1136
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "gaK4XHly8nD97vN4",
+          "name": "OpenAi account 2"
+        }
+      },
+      "notes": "temperature=0.3 for consistent structured output. Uses gpt-4o-mini to save cost."
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/harvestapi~linkedin-profile-search/run-sync-get-dataset-items?token= ",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"searchQuery\": \"{{$json.searchQuery}}\",\n  \"location\": \"{{$json.location}}\",\n  \"profileScraperMode\": \"{{$json.profileScraperMode}}\",\n  \"startPage\": {{$json.startPage}},\n  \"takePages\": {{$json.takePages}}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        768,
+        1136
+      ],
+      "id": "e094fc23-1796-43fd-8bf8-73b7cb699b6c",
+      "name": "HTTP Request5",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "sgVDPf7fXrhFqdr0",
+          "name": "Query Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -544,
+        1136
+      ],
+      "id": "6b470691-4a8c-4aa2-a659-0ef226f0961c",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1M7HzLA6ICHHDhu6Tv-N8pfvtPfugLgrAdBpnRGQaYhE",
+          "mode": "list",
+          "cachedResultName": " icp_information",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M7HzLA6ICHHDhu6Tv-N8pfvtPfugLgrAdBpnRGQaYhE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1M7HzLA6ICHHDhu6Tv-N8pfvtPfugLgrAdBpnRGQaYhE/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -320,
+        1136
+      ],
+      "id": "32adf25f-f1d3-4505-b09a-856e27d9acaf",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TVV4oUdOCqsIxk6O",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.all().map(item => item.json);\n\n// helper function\nconst getAnswer = (step) => {\n  const item = data.find(i => i.Step === step);\n  return item ? item.answer : \"\";\n};\n\n// clean website URL\nconst cleanUrl = getAnswer(7)\n  .replace(/<|>/g, \"\")\n  .split(\"|\")\n  .pop();\n\nreturn [\n  {\n    json: {\n      icp_industry: getAnswer(1),\n      icp_company_size: getAnswer(2),\n      icp_geography: getAnswer(3),\n      icp_target_roles: getAnswer(4),\n      services: getAnswer(5),\n      value_proposition: getAnswer(6),\n      website: cleanUrl\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -96,
+        1136
+      ],
+      "id": "11c82021-4431-4e18-a194-2e0a826bbd74",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const position = item.json.currentPositions?.[0] || {};\n\n  return {\n    json: {\n      firstName: item.json.firstName || \"\",\n      lastName: item.json.lastName || \"\",\n      company: position.companyName || \"\",\n      linkedinUrl: item.json.linkedinUrl || \"\",    \n      title: position.title || \"\",\n      location: item.json.location?.linkedinText || \"\",\n      summary: item.json.summary || \"\"\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        1136
+      ],
+      "id": "67792ca0-a80c-4152-a141-182242cb7ed6",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\n\nconst relevantKeywords = [\n  'founder', 'solopreneur', 'co-founder', 'personal brand',\n  'coach', 'consultant', 'agency', 'saas', 'recruiter',\n  'content manager', 'growth marketer', 'social media'\n];\n\nconst filtered = items.filter(item => {\n  const title = (item.json.title || '').toLowerCase();\n  const summary = (item.json.summary || '').toLowerCase();\n  \n  return relevantKeywords.some(kw => \n    title.includes(kw) || summary.includes(kw)\n  );\n});\n\nreturn filtered.map(item => ({ json: item.json }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1248,
+        1136
+      ],
+      "id": "1119eaa2-f8eb-4f65-b012-c96a7b4d0146",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1bryLhGCZyoqtt4HZkOpsU6Hp4nFGe070lEdXRvI1BdE",
+          "mode": "list",
+          "cachedResultName": "Linkdin_leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bryLhGCZyoqtt4HZkOpsU6Hp4nFGe070lEdXRvI1BdE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1bryLhGCZyoqtt4HZkOpsU6Hp4nFGe070lEdXRvI1BdE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "First_Name": "={{ $json.firstName }}",
+            "Last_Name": "={{ $json.lastName }}",
+            "Title": "={{ $json.title }}",
+            "Company": "={{ $json.company }}",
+            "Linkedin_Url": "={{ $json.linkedinUrl }}",
+            "Location": "={{ $json.location }}",
+            "Summary": "={{ $json.summary }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "First_Name",
+              "displayName": "First_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last_Name",
+              "displayName": "Last_Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Company",
+              "displayName": "Company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Linkedin_Url",
+              "displayName": "Linkedin_Url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Location",
+              "displayName": "Location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1488,
+        1136
+      ],
+      "id": "84350f86-9a20-4acf-bc71-1d406716d64d",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TVV4oUdOCqsIxk6O",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "Lead_Generations",
+          "mode": "name"
+        },
+        "text": "hii",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.4,
+      "position": [
+        1792,
+        992
+      ],
+      "id": "5ff541ae-5ca5-4385-92f9-1b20f728a902",
+      "name": "Send a message",
+      "webhookId": "7e1dcb7f-9a7d-418d-8170-3e76b9817b54",
+      "credentials": {
+        "slackApi": {
+          "id": "LSrGa3lCz699Op1u",
+          "name": "Slack account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.item.json;\nconst data = JSON.parse(raw.message.content);\n\nfunction extractLocations(queries = []) {\n  const locs = new Set();\n  queries.forEach(q => {\n    q.split(\" AND \").forEach(part => {\n      const t = part.trim().replace(/^\"|\"$/g, \"\");\n      const isRole = data.target_roles.some(r => r.toLowerCase() === t.toLowerCase());\n      const isIndustry = data.target_industries.some(i => i.toLowerCase() === t.toLowerCase());\n      if (!isRole && !isIndustry && /^[A-Z]/.test(t)) locs.add(t);\n    });\n  });\n  return [...locs];\n}\n\nconst locations = extractLocations(data.linkedin_search_queries);\n\n// Split roles into 3 groups\nconst roleGroups = [\n  [\"Founder\", \"Co-Founder\", \"Solopreneur\"],\n  [\"Growth Marketer\", \"Social Media Manager\"],\n  [\"Content Manager\", \"Recruiter\", \"Personal Brand Builder\"]\n];\n\n// Budget calculation\n// $5 budget / $0.10 per page = 50 pages total\n// 9 searches → 50/9 = ~5 pages each = 45 leads per search\n// Total = 9 × 45 = ~405 leads\n\nconst searches = [];\n\nroleGroups.forEach(group => {\n  locations.forEach(location => {\n    searches.push({\n      searchQuery: group.join(\" OR \"),\n      location: location,\n      profileScraperMode: \"Short\",\n      startPage: 1,\n      takePages: 5   // change to 10 if you add $10 budget\n    });\n  });\n});\n\nreturn searches;"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        528,
+        1136
+      ],
+      "id": "1665e103-0508-40d5-b387-285babe13c17",
+      "name": "Code in JavaScript6"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook2": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond to Webhook1": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request4": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. ICP Analysis (LLM)1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request5": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "3. ICP Analysis (LLM)1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        []
+      ]
+    },
+    "Code in JavaScript6": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "e7b0822e-2dca-4879-ab74-ab1b2badab25",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": " "
+  },
+  "id": "PoGtINlrrxJscz14",
+  "tags": []
+}
